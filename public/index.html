@@ -4,61 +4,105 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Player count</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 13l4-6 4 3 6-8' fill='none' stroke='%23338ced' stroke-width='2.5'/></svg>">
+  <meta name="theme-color" content="#0e131e">
+  <title>The Last Frontier player count</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23ff9b4a'/><path d='M3 10h2l2-5 2 7 2-4h2' fill='none' stroke='%230e131e' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <h1 id="title">Player count</h1>
-      <p id="status" role="status">Loading…</p>
+  <header class="masthead">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">The Last Frontier</span>
+    </a>
+    <div class="masthead-meta">
+      <p id="status" class="status" role="status">Loading player data…</p>
+      <a class="external masthead-link" href="https://hq.john-doe.xyz/servers">Server status <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <header class="workspace-head">
+      <div class="page-title">
+        <h1>Player activity</h1>
+        <p>The Cycle: Frontier community servers</p>
+      </div>
+      <div class="toolbar">
+        <div class="region-control" id="region-control" hidden>
+          <span class="control-label" id="region-label">Region</span>
+          <nav class="switch" id="areas" aria-labelledby="region-label"></nav>
+        </div>
+        <button type="button" id="refresh" class="refresh" aria-label="Refresh player count" aria-disabled="true"
+          aria-description="Updates both regions. Shared one-minute cooldown.">
+          <span class="refresh-icon" aria-hidden="true">↻</span><span id="refresh-label">Refresh</span>
+        </button>
+      </div>
     </header>
+    <p id="refresh-feedback" class="refresh-feedback" role="status"></p>
 
     <div id="content" hidden>
-      <nav class="switch" id="areas" aria-label="Region"></nav>
-
-      <section class="hero">
-        <p class="hero-value" id="now"></p>
-        <p class="muted" id="now-label"></p>
-      </section>
-
-      <div class="ranges" id="ranges" role="group" aria-label="Time range"></div>
-
-      <section class="tiles" id="tiles"></section>
-
-      <section class="card">
-        <h2>Players over time</h2>
-        <p class="muted" id="main-sub"></p>
-        <div id="main-chart"></div>
-      </section>
-
-      <div class="pair">
-        <section class="card">
-          <h2>Busiest hours</h2>
-          <p class="muted" id="hours-sub"></p>
-          <div id="hours-chart"></div>
+      <div class="overview">
+        <section class="stats" aria-label="Player count statistics">
+          <div class="tile-current">
+            <div class="tile-current-content">
+              <h2 class="tile-label">Players online</h2>
+              <p class="live-value" id="now"></p>
+              <p class="tile-note" id="now-label"></p>
+            </div>
+          </div>
+          <div id="tiles" class="stats-list"></div>
         </section>
-        <section class="card">
-          <h2>Players by map</h2>
-          <p class="muted">Average players online on each map</p>
-          <div id="maps-chart"></div>
+
+        <section class="card card-main" aria-labelledby="main-title">
+          <div class="card-head">
+            <div>
+              <h2 id="main-title">Players over time</h2>
+              <p class="muted" id="main-sub"></p>
+            </div>
+            <div class="ranges" id="ranges" role="group" aria-label="Time range"></div>
+          </div>
+          <div id="main-chart" class="chart-body"></div>
         </section>
       </div>
 
-      <section class="card">
-        <h2>All-time trend</h2>
-        <p class="muted" id="trend-sub"></p>
-        <div id="trend-chart"></div>
-      </section>
+      <div class="analytics">
+        <section class="card" aria-labelledby="hours-title">
+          <div class="card-head">
+            <div>
+              <h2 id="hours-title">Busiest hours</h2>
+              <p class="muted" id="hours-sub"></p>
+            </div>
+          </div>
+          <div id="hours-chart" class="chart-body"></div>
+        </section>
+        <section class="card" aria-labelledby="maps-title">
+          <div class="card-head">
+            <div>
+              <h2 id="maps-title">Players by map</h2>
+              <p class="muted" id="maps-sub"></p>
+            </div>
+          </div>
+          <div id="maps-chart" class="chart-body"></div>
+        </section>
+        <section class="card card-trend" aria-labelledby="trend-title">
+          <div class="card-head">
+            <div>
+              <h2 id="trend-title">All-time trend</h2>
+              <p class="muted" id="trend-sub"></p>
+            </div>
+          </div>
+          <div id="trend-chart" class="chart-body"></div>
+        </section>
+      </div>
     </div>
 
-    <footer class="muted">
-      Checked every 10 minutes from <a href="https://hq.john-doe.xyz/servers">hq.john-doe.xyz</a>.
-      Gaps are times when a check failed.
+    <footer>
+      <p><a class="external" href="https://hq.john-doe.xyz/servers">Prospect server data <span aria-hidden="true">↗</span></a> · Checked every 10 minutes. Gaps indicate missed checks.</p>
+      <a class="external" href="https://github.com/NicBeans/tlf-playercount">GitHub <span aria-hidden="true">↗</span></a>
     </footer>
   </main>
-  <div id="tip" hidden></div>
+  <p id="chart-reading" class="sr-only" role="status"></p>
+  <div id="tip" aria-hidden="true" hidden></div>
 </body>
 </html>

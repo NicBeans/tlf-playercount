@@ -7,6 +7,9 @@ A Cloudflare Worker reads `https://hq.john-doe.xyz/Status` every 10 minutes (cro
 every region in D1, and rebuilds the JSON that the page in `public/` draws. A failed check is
 logged in `checks` and shows as a gap, never as 0 players.
 
+The Refresh button checks both regions immediately. D1 enforces a shared 60-second cooldown.
+Only scheduled checks feed the charts and historical statistics.
+
 - `npm run dev`: run locally on port 8790. Trigger a check with
   `curl "http://localhost:8790/__scheduled?cron=*/10+*+*+*+*"`.
 - `npm test`: tests for reading the status response.

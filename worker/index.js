@@ -9,6 +9,7 @@ const AREAS = {
 
 const STATUS_URL = "https://hq.john-doe.xyz/Status";
 const CHECK = 600;
+const REFRESH_COOLDOWN_MS = 60_000;
 const HOUR = 3600;
 const DAY = 86400;
 
@@ -121,6 +122,64 @@ async function buildSnapshot(db, ts) {
   await db.prepare("INSERT OR REPLACE INTO snapshot (id, body) VALUES (1, ?)").bind(body).run();
 }
 
+const json = (body, status = 200, headers = {}) => Response.json(body, {
+  status,
+  headers: { "Cache-Control": "no-store", ...headers },
+});
+
+async function dashboard(db) {
+  const row = await db.prepare(
+    `SELECT snapshot.body, manual_refresh.result, manual_refresh.started_at
+     FROM manual_refresh LEFT JOIN snapshot ON snapshot.id = 1 WHERE manual_refresh.id = 1`,
+  ).first();
+  const snapshot = row.body ? JSON.parse(row.body) : {
+    interval: CHECK,
+    lastCheck: null,
+    areas: Object.fromEntries(Object.keys(AREAS).map((area) => [area, {
+      samples: [], hourly: [], daily: [], maps: { "24h": [], "7d": [], "30d": [], "90d": [] },
+    }])),
+  };
+  return json({
+    ...snapshot,
+    live: row.result ? JSON.parse(row.result) : null,
+    refreshAvailableAt: row.started_at + REFRESH_COOLDOWN_MS,
+  });
+}
+
+async function refresh(db) {
+  // The guarded write claims the same cooldown for every Worker instance.
+  const clock = "CAST(unixepoch('subsec') * 1000 AS INTEGER)";
+  const startedAt = await db.prepare(
+    `UPDATE manual_refresh SET started_at = ${clock}
+     WHERE id = 1 AND started_at <= ${clock} - ? RETURNING started_at`,
+  ).bind(REFRESH_COOLDOWN_MS).first("started_at");
+
+  if (startedAt === null) {
+    const last = await db.prepare("SELECT started_at FROM manual_refresh WHERE id = 1").first("started_at");
+    const refreshAvailableAt = last + REFRESH_COOLDOWN_MS;
+    const seconds = Math.max(1, Math.ceil((refreshAvailableAt - Date.now()) / 1000));
+    return json({ refreshAvailableAt }, 429, { "Retry-After": String(seconds) });
+  }
+
+  let status;
+  try {
+    status = await fetchStatus();
+  } catch (error) {
+    console.error("Manual refresh failed:", error);
+    return json({ refreshAvailableAt: startedAt + REFRESH_COOLDOWN_MS }, 502);
+  }
+
+  const ts = Math.floor(startedAt / 1000);
+  const areas = Object.fromEntries(Object.entries(AREAS).map(([area, regions]) => {
+    const rows = status.regions.filter((r) => regions.includes(r.region));
+    return [area, rows.length ? [ts, rows.reduce((n, r) => n + r.players, 0), rows.reduce((n, r) => n + r.servers, 0)] : null];
+  }));
+  // A manual check updates the live count. Scheduled checks own the historical series.
+  await db.prepare("UPDATE manual_refresh SET result = ? WHERE id = 1 AND started_at = ?")
+    .bind(JSON.stringify({ ts, areas }), startedAt).run();
+  return dashboard(db);
+}
+
 export default {
   async scheduled(event, env) {
     const ts = floor(Math.floor(event.scheduledTime / 1000), CHECK);
@@ -129,14 +188,19 @@ export default {
   },
 
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, origin } = new URL(request.url);
+    if (pathname === "/api/refresh") {
+      if (request.method !== "POST") {
+        return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
+      }
+      const caller = request.headers.get("Origin");
+      if (caller && caller !== origin) return new Response("Forbidden", { status: 403 });
+      return refresh(env.DB);
+    }
     if (pathname !== "/api/data") return new Response("Not found", { status: 404 });
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
-    const row = await env.DB.prepare("SELECT body FROM snapshot WHERE id = 1").first();
-    return new Response(row?.body ?? "null", {
-      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" },
-    });
+    return dashboard(env.DB);
   },
 };
