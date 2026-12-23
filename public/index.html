@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>TLF EU player count</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 13l4-6 4 3 6-8' fill='none' stroke='%23338ced' stroke-width='2.5'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>EU player count</h1>
+      <p id="status" role="status">Loading…</p>
+    </header>
+
+    <div id="content" hidden>
+      <section class="hero">
+        <p class="hero-value" id="now"></p>
+        <p class="muted" id="now-label"></p>
+      </section>
+
+      <div class="ranges" id="ranges" role="group" aria-label="Time range"></div>
+
+      <section class="tiles" id="tiles"></section>
+
+      <section class="card">
+        <h2>Players over time</h2>
+        <p class="muted" id="main-sub"></p>
+        <div id="main-chart"></div>
+      </section>
+
+      <div class="pair">
+        <section class="card">
+          <h2>Busiest hours</h2>
+          <p class="muted" id="hours-sub"></p>
+          <div id="hours-chart"></div>
+        </section>
+        <section class="card">
+          <h2>Players by map</h2>
+          <p class="muted">Average players online on each map</p>
+          <div id="maps-chart"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>All-time trend</h2>
+        <p class="muted" id="trend-sub"></p>
+        <div id="trend-chart"></div>
+      </section>
+    </div>
+
+    <footer class="muted">
+      Checked every 10 minutes from <a href="https://hq.john-doe.xyz/servers">hq.john-doe.xyz</a>.
+      Gaps are times when a check failed.
+    </footer>
+  </main>
+  <div id="tip" hidden></div>
+</body>
+</html>

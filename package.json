@@ -1,0 +1,14 @@
+{
+  "name": "tlf-playercount",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --port 8790 --test-scheduled",
+    "test": "node --test",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "checks": "wrangler d1 execute DB --remote --command \"SELECT datetime(ts,'unixepoch') AS utc, ok, error FROM checks ORDER BY ts DESC LIMIT 20\""
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

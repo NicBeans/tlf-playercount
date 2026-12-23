@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tlf-playercount",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "tlf-playercount.nicholas-bosman.com", "custom_domain": true }],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tlf-playercount",
+      "database_id": "c1579460-33f6-4e6f-87ad-be5dc0a31c60",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
