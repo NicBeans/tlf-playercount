@@ -19,6 +19,8 @@ const $ = (id) => document.getElementById(id);
 const tip = $("tip");
 let data = null;
 let range = "24h";
+// The area is kept in the address, so a view can be bookmarked or shared.
+let area = "EU";
 
 // ---- helpers ----
 
@@ -294,7 +296,8 @@ function tile(label, value, note) {
 }
 
 function renderStatus() {
-  const { lastCheck, samples, interval } = data;
+  const { lastCheck, interval } = data;
+  const { samples } = data.areas[area];
   const latest = samples.at(-1);
   const late = !lastCheck || Date.now() / 1000 - lastCheck.ts > interval * 2.5;
   const failed = lastCheck && !lastCheck.ok;
@@ -303,35 +306,42 @@ function renderStatus() {
   $("status").textContent = late ? `Checks have stopped, ${since}` : failed ? `Latest check failed, ${since}` : `Checked ${ago(lastCheck.ts)}`;
 }
 
+function readHash() {
+  const wanted = location.hash.slice(1).toLowerCase();
+  area = Object.keys(data.areas).find((a) => a.toLowerCase() === wanted) ?? Object.keys(data.areas)[0];
+}
+
 function render() {
   hideTip();
+  const current = data.areas[area];
+  $("title").textContent = document.title = `${area} player count`;
   renderStatus();
   const now = data.lastCheck?.ts ?? Math.floor(Date.now() / 1000);
   const today = now - (now % DAY);
   const { span, label } = RANGES[range];
-  const latest = data.samples.at(-1);
+  const latest = current.samples.at(-1);
   // Beyond 24 hours, ranges cover whole UTC days so every figure uses the same slice.
   const start = range === "24h" ? now - span + 1 : today - span + DAY;
   const since = (rows) => rows.filter(([t]) => t >= start);
 
   $("now").textContent = latest ? num(latest[1]) : "–";
   $("now-label").textContent = latest
-    ? `${latest[1] === 1 ? "player" : "players"} on ${latest[2]} EU servers${now - latest[0] > data.interval ? `, as of ${dayTime(latest[0])}` : " right now"}`
+    ? `${latest[1] === 1 ? "player" : "players"} on ${latest[2]} ${area} servers${now - latest[0] > data.interval ? `, as of ${dayTime(latest[0])}` : " right now"}`
     : "No recent data";
 
-  const raw = since(data.samples).map(([t, players]) => ({ t, avg: players, peak: players }));
-  const daily = since(data.daily);
+  const raw = since(current.samples).map(([t, players]) => ({ t, avg: players, peak: players }));
+  const daily = since(current.daily);
   const view = {
     "24h": { points: raw, step: data.interval, sub: "Every 10-minute check" },
     "7d": { points: raw, step: data.interval, sub: "Every 10-minute check" },
-    "30d": { points: regroup(since(data.hourly), 6 * HOUR), step: 6 * HOUR, two: true, sub: "Average and peak for each 6 hours" },
+    "30d": { points: regroup(since(current.hourly), 6 * HOUR), step: 6 * HOUR, two: true, sub: "Average and peak for each 6 hours" },
     "90d": { points: dailyPoints(daily, today), step: DAY, two: true, utc: true, sub: "Average and peak for each full day (UTC)" },
   }[range];
 
   const total = range === "24h" ? raw.reduce((a, p) => a + p.avg, 0) : daily.reduce((a, r) => a + r[1], 0);
   const checks = range === "24h" ? raw.length : daily.reduce((a, r) => a + r[3], 0);
   const top = (points) => points.reduce((a, p) => (!a || p.peak > a.peak ? p : a), null);
-  const peak = top(view.utc ? daily.map(toPoint) : view.points), record = top(data.daily.map(toPoint));
+  const peak = top(view.utc ? daily.map(toPoint) : view.points), record = top(current.daily.map(toPoint));
   $("tiles").replaceChildren(
     tile("Average", checks ? num(total / checks) : "–", `Last ${label}`),
     tile("Peak", peak ? num(peak.peak) : "–", peak ? (view.utc ? utcDay(peak.t) : dayTime(peak.t)) : `Last ${label}`),
@@ -342,21 +352,23 @@ function render() {
   const from = (points, earliest) => Math.max(earliest, points[0]?.t ?? 0);
   $("main-sub").textContent = view.sub;
   lineChart($("main-chart"), {
-    ...view, name: "Players", title: `EU players, last ${label}`,
+    ...view, name: "Players", title: `${area} players, last ${label}`,
     from: from(view.points, start), to: view.utc ? view.points.at(-1)?.t ?? today : now,
   });
 
   $("hours-sub").textContent = `Average players by hour, ${Intl.DateTimeFormat().resolvedOptions().timeZone} time`;
-  hoursChart($("hours-chart"), since(data.hourly));
-  mapsChart($("maps-chart"), data.maps[range], checks);
+  hoursChart($("hours-chart"), since(current.hourly));
+  mapsChart($("maps-chart"), current.maps[range], checks);
 
-  const trend = dailyPoints(data.daily, today);
+  const trend = dailyPoints(current.daily, today);
   $("trend-sub").textContent = trend.length
     ? `Average and peak for each full day (UTC) since ${utcDay(trend[0].t)}. Not affected by the range above.` : "";
   lineChart($("trend-chart"), {
-    points: trend, step: DAY, two: true, utc: true, title: "All-time daily EU players", from: trend[0]?.t ?? 0, to: trend.at(-1)?.t ?? today,
+    points: trend, step: DAY, two: true, utc: true, title: `All-time daily ${area} players`, from: trend[0]?.t ?? 0, to: trend.at(-1)?.t ?? today,
   });
 
+  $("areas").replaceChildren(...Object.keys(data.areas).map((name) =>
+    h("a", { href: `#${name.toLowerCase()}`, ...(name === area && { "aria-current": "true" }) }, name)));
   for (const b of $("ranges").children) b.setAttribute("aria-pressed", String(b.dataset.range === range));
 }
 
@@ -371,6 +383,7 @@ async function load() {
     }
     if (data && JSON.stringify(next) === JSON.stringify(data)) return renderStatus();
     data = next;
+    readHash();
     $("content").hidden = false;
     if ($("content").clientWidth) render();
   } catch (e) {
@@ -387,6 +400,12 @@ for (const [key, { label }] of Object.entries(RANGES)) {
 }
 // Charts are drawn to fit, so redraw when the space for them changes.
 let width = 0;
+addEventListener("hashchange", () => {
+  if (!data) return;
+  readHash();
+  render();
+  $("areas").querySelector("[aria-current]").focus({ preventScroll: true });
+});
 new ResizeObserver(([entry]) => {
   const next = entry.contentRect.width;
   if (!data || !next || next === width) return;

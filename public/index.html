@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>TLF EU player count</title>
+  <title>Player count</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 13l4-6 4 3 6-8' fill='none' stroke='%23338ced' stroke-width='2.5'/></svg>">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
@@ -12,11 +12,13 @@
 <body>
   <main>
     <header>
-      <h1>EU player count</h1>
+      <h1 id="title">Player count</h1>
       <p id="status" role="status">Loading…</p>
     </header>
 
     <div id="content" hidden>
+      <nav class="switch" id="areas" aria-label="Region"></nav>
+
       <section class="hero">
         <p class="hero-value" id="now"></p>
         <p class="muted" id="now-label"></p>

@@ -1,6 +1,6 @@
 # tlf-playercount
 
-EU player counts over time for the servers listed at https://hq.john-doe.xyz/servers,
+EU and Singapore player counts over time for the servers listed at https://hq.john-doe.xyz/servers,
 shown at https://tlf-playercount.nicholas-bosman.com.
 
 A Cloudflare Worker reads `https://hq.john-doe.xyz/Status` every 10 minutes (cron), stores
@@ -13,4 +13,4 @@ logged in `checks` and shows as a gap, never as 0 players.
 - `npm run deploy`: apply migrations and deploy.
 - `npm run checks`: the last 20 checks, with errors.
 
-Regions counted as EU are listed in `EU_REGIONS` in `worker/index.js`.
+The areas on the dashboard, and the regions in each, are listed in `AREAS` in `worker/index.js`.

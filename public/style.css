@@ -23,6 +23,9 @@ header { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-b
 #status.problem::before { content: "⚠ "; color: var(--warn); }
 .hero { margin: 20px 0; }
 .hero-value { font-size: 64px; font-weight: 650; line-height: 1; margin-bottom: 6px; }
+.switch { display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.switch a { padding: 6px 16px; border-radius: 7px; font-size: 14px; text-decoration: none; color: var(--ink-2); }
+.switch a[aria-current] { background: var(--ink); color: var(--surface); }
 .ranges { display: flex; gap: 6px; margin-bottom: 12px; }
 .ranges button {
   font: inherit; font-size: 14px; min-height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer;
